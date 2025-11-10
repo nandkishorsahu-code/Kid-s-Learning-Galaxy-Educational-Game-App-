@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kid's Learning Galaxy</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for a playful, kid-friendly look */
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap');
+        
+        :root {
+            --primary: #FF6B6B; /* Red/Coral */
+            --secondary: #4ECDC4; /* Teal */
+            --tertiary: #FFE66D; /* Yellow */
+            --background: #F7FFF7; /* Light background */
+            --text-color: #2C3E50; /* Dark Blue Text */
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--background);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: white;
+            border-radius: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            text-align: center;
+            border: 8px solid var(--secondary);
+        }
+
+        .game-button {
+            padding: 1rem;
+            margin: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-radius: 1rem;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 0 0 #00000033; /* Default shadow */
+        }
+
+        .game-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 0 #00000033;
+        }
+
+        .success-bg {
+            background-color: #D4EDDA;
+            color: #155724;
+            border: 2px solid #C3E6CB;
+        }
+
+        .error-bg {
+            background-color: #F8D7DA;
+            color: #721C24;
+            border: 2px solid #F5C6CB;
+        }
+
+        /* Specific Game Colors */
+        #alphabet-match-btn { background-color: var(--primary); color: white; box-shadow: 0 4px 0 #D35400; }
+        #solar-system-btn { background-color: var(--secondary); color: white; box-shadow: 0 4px 0 #1ABC9C; }
+        #animal-facts-btn { background-color: var(--tertiary); color: var(--text-color); box-shadow: 0 4px 0 #F39C12; }
+
+        .answer-choice {
+            background-color: #F1F1F1;
+            color: var(--text-color);
+            font-size: 2.5rem;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            border: 4px solid var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="game-container">
+    <!-- Content is rendered here by JavaScript -->
+</div>
+
+<script>
+    // --- Global State ---
+    let currentState = 'home';
+    let currentQuestion = null;
+    let score = 0;
+
+    // --- Data for Alphabet Match Game ---
+    const alphabetQuestions = [
+        { letter: 'A', choices: ['Apple', 'Ball', 'Cat'], correct: 'Apple' },
+        { letter: 'B', choices: ['Dog', 'Bear', 'Fish'], correct: 'Bear' },
+        { letter: 'C', choices: ['Car', 'Tree', 'Star'], correct: 'Car' },
+        { letter: 'D', choices: ['Duck', 'House', 'Moon'], correct: 'Duck' },
+        { letter: 'E', choices: ['Egg', 'Sun', 'Cloud'], correct: 'Egg' },
+        // Simple alphabet data for demo
+    ];
+
+    const solarSystemData = [
+        { name: 'Sun', fact: 'The center of our Solar System, a huge star!' },
+        { name: 'Earth', fact: 'Our home planet, the only one with known life.' },
+        { name: 'Mars', fact: 'The "Red Planet," famous for its reddish color.' },
+    ];
+
+    const animalData = [
+        { name: 'Lion', fact: 'The "King of the Jungle," known for its big mane.' },
+        { name: 'Elephant', fact: 'The largest land animal, with a long trunk.' },
+        { name: 'Dolphin', fact: 'A very smart sea animal that loves to jump.' },
+    ];
+
+    // --- Core Functions ---
+
+    /** Renders the main view based on the current state. */
+    function render() {
+        const container = document.getElementById('game-container');
+        container.innerHTML = '';
+        container.className = 'game-container'; // Reset class for each view
+
+        // Header for all views except home
+        if (currentState !== 'home') {
+            container.innerHTML += `
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="changeState('home')" class="p-2 text-lg text-white bg-gray-500 rounded-full hover:bg-gray-600 transition-colors shadow-md">
+                        &larr; Back
+                    </button>
+                    <div class="text-xl font-bold text-gray-700">Score: <span id="score-display">${score}</span></div>
+                </div>
+            `;
+            container.className += ' p-6';
+        }
+
+
+        switch (currentState) {
+            case 'home':
+                renderHome();
+                break;
+            case 'alphabet':
+                renderAlphabetGame();
+                break;
+            case 'solar_system':
+                renderTopicView('Solar System Explorer', 'Explore fun facts about planets and stars.', solarSystemData);
+                break;
+            case 'animals':
+                renderTopicView('Amazing Animal Facts', 'Swipe through cards to learn about different creatures.', animalData);
+                break;
+            default:
+                renderHome();
+        }
+    }
+
+    /** Renders the main menu screen. */
+    function renderHome() {
+        const container = document.getElementById('game-container');
+        container.innerHTML = `
+            <h1 class="text-4xl font-extrabold text-gray-800 mb-2">Kid's Learning Galaxy</h1>
+            <p class="text-xl text-gray-600 mb-8">Choose your adventure!</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="alphabet-match-btn" class="game-button h-32" onclick="changeState('alphabet')">
+                    ABC MATCH <span class="block text-sm opacity-80">(Letter Recognition)</span>
+                </button>
+                <button id="solar-system-btn" class="game-button h-32" onclick="changeState('solar_system')">
+                    SOLAR SYSTEM <span class="block text-sm opacity-80">(Space Facts)</span>
+                </button>
+                <button id="animal-facts-btn" class="game-button h-32" onclick="changeState('animals')">
+                    ANIMAL FACTS <span class="block text-sm opacity-80">(Meet Creatures)</span>
+                </button>
+                <button class="game-button h-32 bg-gray-400 text-white" disabled>
+                    More Games Coming Soon!
+                </button>
+            </div>
+            <p class="text-sm text-gray-500 mt-6">A fun way to learn for early learners!</p>
+        `;
+    }
+
+    /** Renders the Alphabet Match game screen. */
+    function renderAlphabetGame() {
+        const container = document.getElementById('game-container');
+        container.innerHTML += `
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-6">ABC Match Challenge!</h2>
+            <div id="game-area"></div>
+            <div id="feedback" class="mt-4 text-xl font-bold h-8"></div>
+        `;
+        loadNewAlphabetQuestion();
+    }
+
+    /** Loads a new question for the Alphabet Match game. */
+    function loadNewAlphabetQuestion() {
+        const gameArea = document.getElementById('game-area');
+        if (!gameArea) return;
+
+        // Reset feedback
+        document.getElementById('feedback').innerHTML = '';
+
+        // Check if all questions are used, loop back to the start if so
+        if (alphabetQuestions.length === 0) {
+            gameArea.innerHTML = `<p class="text-2xl text-green-600 font-bold">Great job! You finished the challenge!</p><button onclick="changeState('home')" class="mt-4 game-button bg-blue-500 text-white">Go Home</button>`;
+            return;
+        }
+
+        // Select a random question (and remove it to prevent repetition in the session)
+        const randomIndex = Math.floor(Math.random() * alphabetQuestions.length);
+        currentQuestion = alphabetQuestions.splice(randomIndex, 1)[0]; 
+
+        // Randomly shuffle choices to ensure the correct answer isn't always in the same position
+        const shuffledChoices = currentQuestion.choices.sort(() => Math.random() - 0.5);
+
+        gameArea.innerHTML = `
+            <div class="mb-6">
+                <p class="text-2xl text-gray-700 mb-4">Find the word that starts with:</p>
+                <div class="text-8xl font-black text-center text-red-600">${currentQuestion.letter}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                ${shuffledChoices.map(choice => `
+                    <div class="answer-choice hover:bg-gray-200" onclick="checkAnswer('${choice}')">
+                        ${choice}
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    /** Checks the answer for the Alphabet Match game. */
+    function checkAnswer(selectedChoice) {
+        const feedback = document.getElementById('feedback');
+        const choices = document.querySelectorAll('.answer-choice');
+
+        // Disable buttons temporarily
+        choices.forEach(c => c.onclick = null);
+
+        if (selectedChoice === currentQuestion.correct) {
+            feedback.className = 'mt-4 text-xl font-bold h-8 success-bg p-2 rounded-lg';
+            feedback.textContent = 'Correct! Great job!';
+            score += 10;
+        } else {
+            feedback.className = 'mt-4 text-xl font-bold h-8 error-bg p-2 rounded-lg';
+            feedback.textContent = `Oops! Try again next time. The answer was ${currentQuestion.correct}.`;
+        }
+        
+        // Update score display immediately
+        document.getElementById('score-display').textContent = score;
+
+        // Load next question after a brief delay
+        setTimeout(loadNewAlphabetQuestion, 1500);
+    }
+
+    /** Renders the generic topic view (Solar System, Animals). */
+    function renderTopicView(title, subtitle, data) {
+        const container = document.getElementById('game-container');
+        
+        // Set specific background color for the view card
+        container.className += ' bg-yellow-100 border-yellow-500';
+
+        container.innerHTML += `
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-2">${title}</h2>
+            <p class="text-lg text-gray-600 mb-8">${subtitle}</p>
+            
+            <div id="fact-card" class="bg-white p-6 rounded-xl shadow-lg border-t-8 border-t-blue-500 min-h-[250px] flex flex-col justify-center items-center">
+                <p class="text-xl text-gray-500">
+                    This module is currently an interactive fact viewer. In a full app, these facts would be part of a mini-game or visual simulation!
+                </p>
+            </div>
+            
+            <button onclick="showRandomFact(${JSON.stringify(data).replace(/"/g, '&quot;')})" class="mt-6 game-button bg-blue-500 text-white w-full">
+                Show a New Fact!
+            </button>
+        `;
+
+        showRandomFact(data); // Load the first fact
+    }
+
+    /** Displays a random fact for the Solar System or Animals module. */
+    function showRandomFact(data) {
+        const factCard = document.getElementById('fact-card');
+        if (!factCard) return;
+        
+        const randomIndex = Math.floor(Math.random() * data.length);
+        const item = data[randomIndex];
+
+        factCard.innerHTML = `
+            <p class="text-4xl font-extrabold text-blue-800 mb-4">${item.name}</p>
+            <p class="text-xl text-gray-700">${item.fact}</p>
+        `;
+    }
+
+
+    /** Changes the current state and re-renders the UI. */
+    function changeState(newState) {
+        currentState = newState;
+        render();
+    }
+
+    // --- Initialization ---
+    // Start the game on the home screen when the window loads
+    window.onload = function() {
+        render();
+    };
+
+</script>
+
+</body>
+</html>
+
